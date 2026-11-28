@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>აკორდების სწავლა — ChordCraft</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="shortcut icon" href="logo.svg" />
+  <style>
+    :root {
+      --bg-page: #090c14;
+      --bg-surface: #101522;
+      --bg-surface-elevated: #161d30;
+      --bg-input: #0d121d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --accent: #38bdf8;
+      --accent-secondary: #a855f7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-purple-soft: rgba(168, 85, 247, 0.16);
+      --accent-glow: 0 0 22px rgba(56, 189, 248, 0.28), 0 0 36px rgba(168, 85, 247, 0.16);
+      --shadow-card: 0 16px 36px rgba(2, 6, 23, 0.48);
+    }
+
+    body.light-theme {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #f1f5f9;
+      --bg-input: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --accent: #0284c7;
+      --accent-secondary: #7e22ce;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --accent-purple-soft: rgba(126, 34, 206, 0.1);
+      --accent-glow: 0 10px 24px rgba(2, 132, 199, 0.18);
+      --shadow-card: 0 12px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .ambient-stage-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .floating-item {
+      position: absolute;
+      user-select: none;
+      opacity: 0.26;
+      animation: driftInPlace ease-in-out infinite;
+    }
+
+    .floating-note {
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+
+    .floating-note.purple {
+      color: var(--accent-secondary);
+      text-shadow: 0 0 14px rgba(168, 85, 247, 0.5);
+    }
+
+    .floating-guitar {
+      color: var(--accent);
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+    }
+
+    .floating-guitar.purple {
+      color: var(--accent-secondary);
+      filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.4));
+    }
+
+    body.light-theme .floating-note,
+    body.light-theme .floating-guitar {
+      opacity: 0.18;
+      text-shadow: none;
+      filter: none;
+    }
+
+    @keyframes driftInPlace {
+      0%, 100% {
+        transform: translate(0, 0) rotate(-7deg) scale(0.96);
+      }
+      50% {
+        transform: translate(14px, -16px) rotate(9deg) scale(1.04);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-stage-bg {
+        display: none;
+      }
+    }
+
+    header,
+    main,
+    footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      background-color: rgba(16, 21, 34, 0.9);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+    }
+
+    body.light-theme header {
+      background-color: rgba(255, 255, 255, 0.92);
+    }
+
+    .nav-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text-main);
+      text-decoration: none;
+      letter-spacing: -0.4px;
+    }
+
+    .logo span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 44px auto 76px auto;
+      padding: 0 24px;
+    }
+
+    .page-header {
+      margin-bottom: 24px;
+    }
+
+    .page-header h1 {
+      margin: 0 0 8px 0;
+      font-size: 2.05rem;
+      font-weight: 800;
+    }
+
+    .page-header p {
+      margin: 0;
+      color: var(--text-muted);
+    }
+
+    .google-chord-box {
+      background: rgba(16, 21, 34, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px 22px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+    }
+
+    body.light-theme .google-chord-box {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .google-chord-box h2 {
+      margin: 0 0 6px 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .google-chord-box p {
+      margin: 0 0 14px 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .google-search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .google-query-input {
+      flex: 1 1 260px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .google-query-input:focus {
+      border-color: var(--accent);
+    }
+
+    .google-action-btn {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .google-action-btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .google-secondary-btn {
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .google-secondary-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .search-input {
+      min-width: 260px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .chords-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 22px;
+    }
+
+    .chord-card {
+      background: rgba(16, 21, 34, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body.light-theme .chord-card {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .chord-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: var(--accent-glow);
+    }
+
+    .chord-name {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0 0 2px 0;
+    }
+
+    .chord-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 0 0 12px 0;
+    }
+
+    .chord-diagram-box {
+      width: 100%;
+      max-width: 184px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px 10px 8px 10px;
+      margin-bottom: 12px;
+    }
+
+    .chord-diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chord-notes {
+      margin: 0;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .chord-frets {
+      margin: 4px 0 12px 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .chord-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .chord-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-size: 0.79rem;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+
+    .chord-link-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="ambientStageBg" class="ambient-stage-bg" aria-hidden="true"></div>
+
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">Chord<span>Craft</span></a>
+
+      <nav class="nav-links" aria-label="ძირითადი ნავიგაცია">
+        <a href="index.html" class="nav-link">მთავარი</a>
+        <a href="chords.html" class="nav-link active">აკორდების სწავლა</a>
+        <a href="songs.html" class="nav-link">სიმღერები</a>
+      </nav>
+
+      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="თემის გადართვა">
+        <span id="themeIcon">☀️</span>
+        <span id="themeLabel">დღის რეჟიმი</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <h1>აკორდების სწავლა, ძიება და ლინკები</h1>
+      <p>სიმები მარცხნიდან მარჯვნივ: <strong>6 (E) – 5 (A) – 4 (D) – 3 (G) – 2 (B) – 1 (e)</strong>. მოძებნე აკორდი სიაში ან გახსენი Google/YouTube ძიება.</p>
+    </div>
+
+    <section class="google-chord-box" aria-label="აკორდების ძიება Google-ში">
+      <h2>🌐 ნებისმიერი აკორდის ძიება Google-ში</h2>
+      <p>ჩაწერე ნებისმიერი აკორდი (მაგ: <code>Gdim guitar chord</code>, <code>F#m7</code>, <code>Bbmaj9</code>) — მოძებნის სქემას, ნოტებს ან ვიდეო გაკვეთილს.</p>
+      <form id="googleChordForm" class="google-search-row">
+        <input
+          type="text"
+          id="googleChordQuery"
+          class="google-query-input"
+          placeholder="მაგ: Gdim guitar chord ან D#m9 voicing..."
+          aria-label="აკორდის სახელი Google-ში მოსაძებნად"
+        />
+        <button type="submit" class="google-action-btn">🔍 Google ძიება</button>
+        <button type="button" id="googleChordDiagramBtn" class="google-secondary-btn">🎸 სქემა და ნოტები</button>
+        <button type="button" id="youtubeChordBtn" class="google-secondary-btn">▶ YouTube</button>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <div class="filter-bar" role="tablist" aria-label="აკორდების კატეგორიები">
+        <button type="button" class="filter-btn active" data-filter="all">ყველა (16)</button>
+        <button type="button" class="filter-btn" data-filter="major">მაჟორი</button>
+        <button type="button" class="filter-btn" data-filter="minor">მინორი</button>
+        <button type="button" class="filter-btn" data-filter="seventh-jazz">7th / ჯაზ და ფანკი</button>
+      </div>
+
+      <input type="search" id="chordSearch" class="search-input" placeholder="🔍 ძიება სიაში (აკორდი, ნოტი, პოზიცია)..." aria-label="აკორდის ძიება სიაში" />
+    </div>
+
+    <div id="chordsGrid" class="chords-grid"></div>
+  </main>
+
+  <footer>
+    ChordCraft • აკორდების სწავლა
+  </footer>
+
+  <script>
+    (function initAmbientStageAnimations() {
+      const container = document.getElementById("ambientStageBg");
+      if (!container) return;
+
+      const miniGuitarSvg = `
+        <svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M47 9l8 8-4 4-8-8 4-4z"/>
+          <path d="M43 17L29 31"/>
+          <path d="M27 29c-4-2-9-1-12 3-3 3-3 7-1 10-4 2-6 7-4 12 2 5 8 7 13 5 5-2 7-7 5-11 3 1 7 1 10-2 4-3 5-8 3-12"/>
+          <circle cx="22" cy="42" r="3.2"/>
+        </svg>
+      `;
+
+      const items = [
+        { type: "note", symbol: "♪", top: "14%", left: "4%", duration: "6.5s", delay: "0s", size: "1.4rem", purple: false },
+        { type: "guitar", top: "28%", left: "11%", duration: "8s", delay: "1.2s", size: "26px", purple: true },
+        { type: "note", symbol: "♫", top: "52%", left: "3%", duration: "7.2s", delay: "0.7s", size: "1.55rem", purple: true },
+        { type: "guitar", top: "74%", left: "9%", duration: "8.5s", delay: "2s", size: "25px", purple: false },
+        { type: "note", symbol: "♩", top: "88%", left: "5%", duration: "6.8s", delay: "1.5s", size: "1.3rem", purple: false },
+
+        { type: "note", symbol: "♬", top: "18%", right: "4%", duration: "7.4s", delay: "0.4s", size: "1.45rem", purple: true },
+        { type: "guitar", top: "36%", right: "10%", duration: "8.2s", delay: "1.8s", size: "27px", purple: false },
+        { type: "note", symbol: "♪", top: "58%", right: "3%", duration: "6.6s", delay: "1s", size: "1.4rem", purple: false },
+        { type: "guitar", top: "78%", right: "9%", duration: "8.8s", delay: "2.4s", size: "25px", purple: true },
+        { type: "note", symbol: "♫", top: "90%", right: "5%", duration: "7s", delay: "0.9s", size: "1.5rem", purple: true }
+      ];
+
+      items.forEach((cfg) => {
+        const el = document.createElement("span");
+        el.className = "floating-item " + (cfg.type === "guitar" ? "floating-guitar" : "floating-note") + (cfg.purple ? " purple" : "");
+        el.style.top = cfg.top;
+        if (cfg.left) el.style.left = cfg.left;
+        if (cfg.right) el.style.right = cfg.right;
+        el.style.animationDuration = cfg.duration;
+        el.style.animationDelay = cfg.delay;
+
+        if (cfg.type === "guitar") {
+          el.innerHTML = miniGuitarSvg;
+        } else {
+          el.style.fontSize = cfg.size;
+          el.textContent = cfg.symbol;
+        }
+
+        container.appendChild(el);
+      });
+    })();
+
+    const chordsData = [
+      {
+        symbol: "C",
+        name: "C Major (დო მაჟორი)",
+        category: "major",
+        notes: "ნოტები: C – E – G",
+        positions: ["x", 3, 2, 0, 1, 0],
+        dots: [
+          { string: 5, fret: 3, finger: "3" },
+          { string: 4, fret: 2, finger: "2" },
+          { string: 2, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "G",
+        name: "G Major (სოლ მაჟორი)",
+        category: "major",
+        notes: "ნოტები: G – B – D",
+        positions: [3, 2, 0, 0, 0, 3],
+        dots: [
+          { string: 6, fret: 3, finger: "2" },
+          { string: 5, fret: 2, finger: "1" },
+          { string: 1, fret: 3, finger: "3" }
+        ]
+      },
+      {
+        symbol: "D",
+        name: "D Major (რე მაჟორი)",
+        category: "major",
+        notes: "ნოტები: D – F# – A",
+        positions: ["x", "x", 0, 2, 3, 2],
+        dots: [
+          { string: 3, fret: 2, finger: "1" },
+          { string: 1, fret: 2, finger: "2" },
+          { string: 2, fret: 3, finger: "3" }
+        ]
+      },
+      {
+        symbol: "A",
+        name: "A Major (ლა მაჟორი)",
+        category: "major",
+        notes: "ნოტები: A – C# – E",
+        positions: ["x", 0, 2, 2, 2, 0],
+        dots: [
+          { string: 4, fret: 2, finger: "1" },
+          { string: 3, fret: 2, finger: "2" },
+          { string: 2, fret: 2, finger: "3" }
+        ]
+      },
+      {
+        symbol: "E",
+        name: "E Major (მი მაჟორი)",
+        category: "major",
+        notes: "ნოტები: E – G# – B",
+        positions: [0, 2, 2, 1, 0, 0],
+        dots: [
+          { string: 5, fret: 2, finger: "2" },
+          { string: 4, fret: 2, finger: "3" },
+          { string: 3, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "F",
+        name: "F Major (ფა მაჟორი — ბარე)",
+        category: "major",
+        notes: "ნოტები: F – A – C",
+        positions: ["1", 3, 3, 2, "1", "1"],
+        barre: { fret: 1, fromString: 6, toString: 1, finger: "1" },
+        dots: [
+          { string: 5, fret: 3, finger: "3" },
+          { string: 4, fret: 3, finger: "4" },
+          { string: 3, fret: 2, finger: "2" }
+        ]
+      },
+      {
+        symbol: "Am",
+        name: "A Minor (ლა მინორი)",
+        category: "minor",
+        notes: "ნოტები: A – C – E",
+        positions: ["x", 0, 2, 2, 1, 0],
+        dots: [
+          { string: 4, fret: 2, finger: "2" },
+          { string: 3, fret: 2, finger: "3" },
+          { string: 2, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "Em",
+        name: "E Minor (მი მინორი)",
+        category: "minor",
+        notes: "ნოტები: E – G – B",
+        positions: [0, 2, 2, 0, 0, 0],
+        dots: [
+          { string: 5, fret: 2, finger: "2" },
+          { string: 4, fret: 2, finger: "3" }
+        ]
+      },
+      {
+        symbol: "Dm",
+        name: "D Minor (რე მინორი)",
+        category: "minor",
+        notes: "ნოტები: D – F – A",
+        positions: ["x", "x", 0, 2, 3, 1],
+        dots: [
+          { string: 3, fret: 2, finger: "2" },
+          { string: 2, fret: 3, finger: "3" },
+          { string: 1, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "Bm",
+        name: "B Minor (სი მინორი)",
+        category: "minor",
+        notes: "ნოტები: B – D – F#",
+        positions: ["x", 2, 4, 4, 3, "2"],
+        baseFret: 2,
+        dots: [
+          { string: 5, fret: 1, finger: "1" },
+          { string: 4, fret: 3, finger: "3" },
+          { string: 3, fret: 3, finger: "4" },
+          { string: 2, fret: 2, finger: "2" },
+          { string: 1, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "E7",
+        name: "E Dominant 7 (მი სეპტაკორდი)",
+        category: "seventh-jazz",
+        notes: "ნოტები: E – G# – B – D",
+        positions: [0, 2, 0, 1, 0, 0],
+        dots: [
+          { string: 5, fret: 2, finger: "2" },
+          { string: 3, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "A7",
+        name: "A Dominant 7 (ლა სეპტაკორდი)",
+        category: "seventh-jazz",
+        notes: "ნოტები: A – C# – E – G",
+        positions: ["x", 0, 2, 0, 2, 0],
+        dots: [
+          { string: 4, fret: 2, finger: "1" },
+          { string: 2, fret: 2, finger: "2" }
+        ]
+      },
+      {
+        symbol: "D7",
+        name: "D Dominant 7 (რე სეპტაკორდი)",
+        category: "seventh-jazz",
+        notes: "ნოტები: D – F# – A – C",
+        positions: ["x", "x", 0, 2, 1, 2],
+        dots: [
+          { string: 3, fret: 2, finger: "2" },
+          { string: 2, fret: 1, finger: "1" },
+          { string: 1, fret: 2, finger: "3" }
+        ]
+      },
+      {
+        symbol: "Cmaj7",
+        name: "C Major 7 (დო მაჟორ 7)",
+        category: "seventh-jazz",
+        notes: "ნოტები: C – E – G – B",
+        positions: ["x", 3, 2, 0, 0, 0],
+        dots: [
+          { string: 5, fret: 3, finger: "3" },
+          { string: 4, fret: 2, finger: "2" }
+        ]
+      },
+      {
+        symbol: "Dbmaj7",
+        name: "Db Major 7 (რებემოლ მაჟორ 7)",
+        category: "seventh-jazz",
+        notes: "ნოტები: Db – F – Ab – C",
+        positions: ["x", 4, 6, 5, 6, 4],
+        baseFret: 4,
+        dots: [
+          { string: 5, fret: 1, finger: "1" },
+          { string: 4, fret: 3, finger: "3" },
+          { string: 3, fret: 2, finger: "2" },
+          { string: 2, fret: 3, finger: "4" },
+          { string: 1, fret: 1, finger: "1" }
+        ]
+      },
+      {
+        symbol: "D#m9",
+        name: "D# Minor 9 (რე დიეზ მინორ 9)",
+        category: "seventh-jazz",
+        notes: "ნოტები: D# – F# – A# – C# – F",
+        positions: ["x", 6, 4, 6, 6, 6],
+        baseFret: 4,
+        dots: [
+          { string: 5, fret: 3, finger: "2" },
+          { string: 4, fret: 1, finger: "1" },
+          { string: 3, fret: 3, finger: "3" },
+          { string: 2, fret: 3, finger: "4" },
+          { string: 1, fret: 3, finger: "4" }
+        ]
+      }
+    ];
+
+    function buildChordSvg(chord) {
+      const width = 164;
+      const height = 168;
+      const startX = 28;
+      const endX = 140;
+      const startY = 34;
+      const fretCount = 4;
+      const fretGap = 27;
+      const stringGap = (endX - startX) / 5;
+      const baseFret = chord.baseFret || 1;
+
+      const svg = [];
+      svg.push(`<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`);
+
+      if (baseFret === 1) {
+        svg.push(`<line x1="${startX}" y1="${startY}" x2="${endX}" y2="${startY}" stroke="currentColor" stroke-width="4" />`);
+      } else {
+        svg.push(`<line x1="${startX}" y1="${startY}" x2="${endX}" y2="${startY}" stroke="currentColor" stroke-opacity="0.65" stroke-width="2" />`);
+        svg.push(
+          `<text x="${startX - 8}" y="${startY + fretGap * 0.65}" text-anchor="end" font-size="11" font-weight="700" fill="#38bdf8">${baseFret}fr</text>`
+        );
+      }
+
+      for (let f = 1; f <= fretCount; f++) {
+        const y = startY + f * fretGap;
+        svg.push(`<line x1="${startX}" y1="${y}" x2="${endX}" y2="${y}" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.5" />`);
+      }
+
+      for (let s = 0; s < 6; s++) {
+        const x = startX + s * stringGap;
+        const thickness = 1.1 + s * 0.22;
+        svg.push(`<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + fretCount * fretGap}" stroke="currentColor" stroke-opacity="0.72" stroke-width="${thickness.toFixed(2)}" />`);
+
+        const topMark = chord.positions[s];
+        if (topMark === "x" || topMark === 0) {
+          const color = topMark === "x" ? "#fb7185" : "#34d399";
+          svg.push(
+            `<text x="${x}" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="${color}">${topMark}</text>`
+          );
+        }
+      }
+
+      if (chord.barre) {
+        const colFrom = 6 - chord.barre.fromString;
+        const colTo = 6 - chord.barre.toString;
+        const x1 = startX + colFrom * stringGap;
+        const x2 = startX + colTo * stringGap;
+        const cy = startY + (chord.barre.fret - 0.5) * fretGap;
+        svg.push(
+          `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.45" />`
+        );
+      }
+
+      chord.dots.forEach((dot) => {
+        const colIndex = 6 - dot.string;
+        const cx = startX + colIndex * stringGap;
+        const cy = startY + (dot.fret - 0.5) * fretGap;
+
+        svg.push(`<circle cx="${cx}" cy="${cy}" r="8.5" fill="#38bdf8" />`);
+        svg.push(
+          `<text x="${cx}" y="${cy + 3.8}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#061018">${dot.finger}</text>`
+        );
+      });
+
+      svg.push(`</svg>`);
+      return svg.join("");
+    }
+
+    const googleChordForm = document.getElementById("googleChordForm");
+    const googleChordQuery = document.getElementById("googleChordQuery");
+    const googleChordDiagramBtn = document.getElementById("googleChordDiagramBtn");
+    const youtubeChordBtn = document.getElementById("youtubeChordBtn");
+
+    function openExternalChordSearch(mode) {
+      const raw = googleChordQuery.value.trim();
+      const base = raw || "guitar chord";
+      if (mode === "youtube") {
+        window.open(
+          `https://www.youtube.com/results?search_query=${encodeURIComponent(base + " guitar chord")}`,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        return;
+      }
+      const query = mode === "diagram" ? `${base} guitar chord diagram notes` : `${base} guitar chord`;
+      window.open(
+        `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    }
+
+    googleChordForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      openExternalChordSearch("general");
+    });
+
+    googleChordDiagramBtn.addEventListener("click", () => openExternalChordSearch("diagram"));
+    youtubeChordBtn.addEventListener("click", () => openExternalChordSearch("youtube"));
+
+    const chordsGridEl = document.getElementById("chordsGrid");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const chordSearchEl = document.getElementById("chordSearch");
+
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    function renderChords() {
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = chordsData.filter((chord) => {
+        const matchesCat = activeCategory === "all" || chord.category === activeCategory;
+        const matchesSearch =
+          !q ||
+          chord.symbol.toLowerCase().includes(q) ||
+          chord.name.toLowerCase().includes(q) ||
+          chord.notes.toLowerCase().includes(q) ||
+          chord.positions.join(" ").toLowerCase().includes(q);
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        chordsGridEl.innerHTML = `<p style="color: var(--text-muted);">ამ ძიებით აკორდი სიაში ვერ მოიძებნა. სცადე ზედა Google ძიება.</p>`;
+        return;
+      }
+
+      chordsGridEl.innerHTML = filtered
+        .map((chord) => {
+          const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(chord.symbol + " guitar chord diagram")}`;
+          const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(chord.symbol + " guitar chord")}`;
+          return `
+            <article class="chord-card">
+              <h2 class="chord-name">${chord.symbol}</h2>
+              <p class="chord-title">${chord.name}</p>
+              <div class="chord-diagram-box">
+                ${buildChordSvg(chord)}
+              </div>
+              <p class="chord-notes">${chord.notes}</p>
+              <p class="chord-frets">პოზიცია (6→1): ${chord.positions.join(" – ")}</p>
+              <div class="chord-links">
+                <a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="chord-link-btn">🌐 Google</a>
+                <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="chord-link-btn">▶ YouTube</a>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.dataset.filter;
+        renderChords();
+      });
+    });
+
+    chordSearchEl.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderChords();
+    });
+
+    renderChords();
+
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
+
+    function applyTheme(isLight) {
+      document.body.classList.toggle("light-theme", isLight);
+      themeIcon.textContent = isLight ? "🌙" : "☀️";
+      themeLabel.textContent = isLight ? "ღამის რეჟიმი" : "დღის რეჟიმი";
+      localStorage.setItem("chordcraft-theme", isLight ? "light" : "dark");
+    }
+
+    if (localStorage.getItem("chordcraft-theme") === "light") {
+      applyTheme(true);
+    }
+
+    themeToggleBtn.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("light-theme"));
+    });
+  </script>
+</body>
+</html>

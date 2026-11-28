@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>სიმღერები — ChordCraft</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="shortcut icon" href="logo.svg" />
+  <style>
+    :root {
+      --bg-page: #090c14;
+      --bg-surface: #101522;
+      --bg-surface-elevated: #161d30;
+      --bg-input: #0d121d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --accent: #38bdf8;
+      --accent-secondary: #a855f7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-purple-soft: rgba(168, 85, 247, 0.16);
+      --accent-glow: 0 0 22px rgba(56, 189, 248, 0.28), 0 0 36px rgba(168, 85, 247, 0.16);
+      --shadow-card: 0 16px 36px rgba(2, 6, 23, 0.48);
+    }
+
+    body.light-theme {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #f1f5f9;
+      --bg-input: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --accent: #0284c7;
+      --accent-secondary: #7e22ce;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --accent-purple-soft: rgba(126, 34, 206, 0.1);
+      --accent-glow: 0 10px 24px rgba(2, 132, 199, 0.18);
+      --shadow-card: 0 12px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .ambient-stage-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .floating-item {
+      position: absolute;
+      user-select: none;
+      opacity: 0.26;
+      animation: driftInPlace ease-in-out infinite;
+    }
+
+    .floating-note {
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+
+    .floating-note.purple {
+      color: var(--accent-secondary);
+      text-shadow: 0 0 14px rgba(168, 85, 247, 0.5);
+    }
+
+    .floating-guitar {
+      color: var(--accent);
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+    }
+
+    .floating-guitar.purple {
+      color: var(--accent-secondary);
+      filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.4));
+    }
+
+    body.light-theme .floating-note,
+    body.light-theme .floating-guitar {
+      opacity: 0.18;
+      text-shadow: none;
+      filter: none;
+    }
+
+    @keyframes driftInPlace {
+      0%, 100% {
+        transform: translate(0, 0) rotate(-7deg) scale(0.96);
+      }
+      50% {
+        transform: translate(14px, -16px) rotate(9deg) scale(1.04);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-stage-bg {
+        display: none;
+      }
+    }
+
+    header,
+    main,
+    footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      background-color: rgba(16, 21, 34, 0.9);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+    }
+
+    body.light-theme header {
+      background-color: rgba(255, 255, 255, 0.92);
+    }
+
+    .nav-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text-main);
+      text-decoration: none;
+      letter-spacing: -0.4px;
+    }
+
+    .logo span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 44px auto 76px auto;
+      padding: 0 24px;
+    }
+
+    .page-header {
+      margin-bottom: 24px;
+    }
+
+    .page-header h1 {
+      margin: 0 0 8px 0;
+      font-size: 2.05rem;
+      font-weight: 800;
+    }
+
+    .page-header p {
+      margin: 0;
+      color: var(--text-muted);
+    }
+
+    .google-song-box {
+      background: rgba(16, 21, 34, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px 22px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+    }
+
+    body.light-theme .google-song-box {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .google-song-box h2 {
+      margin: 0 0 6px 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .google-song-box p {
+      margin: 0 0 14px 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .google-search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .google-query-input {
+      flex: 1 1 260px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .google-query-input:focus {
+      border-color: var(--accent);
+    }
+
+    .google-action-btn {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .google-action-btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .google-secondary-btn {
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .google-secondary-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .search-input {
+      min-width: 260px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .songs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
+      gap: 22px;
+    }
+
+    .song-card {
+      background: rgba(16, 21, 34, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body.light-theme .song-card {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .song-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: var(--accent-glow);
+    }
+
+    .song-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .song-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .song-artist {
+      margin: 3px 0 0 0;
+      font-size: 0.9rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .song-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-purple-soft);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .song-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .song-meta span {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 4px 9px;
+    }
+
+    .chord-progression {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .chord-progression-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .chord-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chord-chip {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .song-notes {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .song-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .song-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+
+    .song-link-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .song-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-tab-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-tab-btn:hover,
+    .toggle-tab-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .song-panel {
+      display: none;
+      background: var(--bg-input);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    .song-panel.open {
+      display: block;
+    }
+
+    .lyrics-editor {
+      width: 100%;
+      min-height: 110px;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.85rem;
+      resize: vertical;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="ambientStageBg" class="ambient-stage-bg" aria-hidden="true"></div>
+
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo">Chord<span>Craft</span></a>
+
+      <nav class="nav-links" aria-label="ძირითადი ნავიგაცია">
+        <a href="index.html" class="nav-link">მთავარი</a>
+        <a href="chords.html" class="nav-link">აკორდების სწავლა</a>
+        <a href="songs.html" class="nav-link active">სიმღერები</a>
+      </nav>
+
+      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="თემის გადართვა">
+        <span id="themeIcon">☀️</span>
+        <span id="themeLabel">დღის რეჟიმი</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <h1>სიმღერები, ტექსტები და ძიება</h1>
+      <p>მოძებნე სიმღერა სიაში, ნახე ტექსტი და აკორდები, ან მოძებნე ნებისმიერი სიმღერა პირდაპირ Google-ში.</p>
+    </div>
+
+    <section class="google-song-box" aria-label="სიმღერების ძიება Google-ში">
+      <h2>🌐 ნებისმიერი სიმღერის ძიება Google-ში</h2>
+      <p>ჩაწერე ნებისმიერი სიმღერის სახელი ან შემსრულებელი — გახსნის Google ძიებას ტექსტის, აკორდების ან YouTube-ის მოსაძებნად.</p>
+      <form id="googleSongForm" class="google-search-row">
+        <input
+          type="text"
+          id="googleSongQuery"
+          class="google-query-input"
+          placeholder="მაგ: Beatles Let It Be chords lyrics ან სიმღერის ტექსტი..."
+          aria-label="სიმღერის სახელი Google-ში მოსაძებნად"
+        />
+        <button type="submit" class="google-action-btn">🔍 Google ძიება</button>
+        <button type="button" id="googleLyricsBtn" class="google-secondary-btn">📝 ტექსტი და აკორდები</button>
+        <button type="button" id="youtubeSearchBtn" class="google-secondary-btn">▶ YouTube</button>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <div class="filter-bar" role="tablist" aria-label="სიმღერების კატეგორიები">
+        <button type="button" class="filter-btn active" data-filter="all">ყველა</button>
+        <button type="button" class="filter-btn" data-filter="acoustic">აკუსტიკური / ბალადა</button>
+        <button type="button" class="filter-btn" data-filter="funk-groove">ფანკი / გრუვი</button>
+        <button type="button" class="filter-btn" data-filter="rock-classic">როკი / კლასიკა</button>
+      </div>
+
+      <input type="search" id="songSearch" class="search-input" placeholder="🔍 ძიება სიაში (სიმღერა, აკორდი, ტექსტი)..." aria-label="სიმღერის ძიება სიაში" />
+    </div>
+
+    <div id="songsGrid" class="songs-grid"></div>
+  </main>
+
+  <footer>
+    ChordCraft • სიმღერები
+  </footer>
+
+  <script>
+    (function initAmbientStageAnimations() {
+      const container = document.getElementById("ambientStageBg");
+      if (!container) return;
+
+      const miniGuitarSvg = `
+        <svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M47 9l8 8-4 4-8-8 4-4z"/>
+          <path d="M43 17L29 31"/>
+          <path d="M27 29c-4-2-9-1-12 3-3 3-3 7-1 10-4 2-6 7-4 12 2 5 8 7 13 5 5-2 7-7 5-11 3 1 7 1 10-2 4-3 5-8 3-12"/>
+          <circle cx="22" cy="42" r="3.2"/>
+        </svg>
+      `;
+
+      const items = [
+        { type: "note", symbol: "♪", top: "14%", left: "4%", duration: "6.5s", delay: "0s", size: "1.4rem", purple: false },
+        { type: "guitar", top: "28%", left: "11%", duration: "8s", delay: "1.2s", size: "26px", purple: true },
+        { type: "note", symbol: "♫", top: "52%", left: "3%", duration: "7.2s", delay: "0.7s", size: "1.55rem", purple: true },
+        { type: "guitar", top: "74%", left: "9%", duration: "8.5s", delay: "2s", size: "25px", purple: false },
+        { type: "note", symbol: "♩", top: "88%", left: "5%", duration: "6.8s", delay: "1.5s", size: "1.3rem", purple: false },
+
+        { type: "note", symbol: "♬", top: "18%", right: "4%", duration: "7.4s", delay: "0.4s", size: "1.45rem", purple: true },
+        { type: "guitar", top: "36%", right: "10%", duration: "8.2s", delay: "1.8s", size: "27px", purple: false },
+        { type: "note", symbol: "♪", top: "58%", right: "3%", duration: "6.6s", delay: "1s", size: "1.4rem", purple: false },
+        { type: "guitar", top: "78%", right: "9%", duration: "8.8s", delay: "2.4s", size: "25px", purple: true },
+        { type: "note", symbol: "♫", top: "90%", right: "5%", duration: "7s", delay: "0.9s", size: "1.5rem", purple: true }
+      ];
+
+      items.forEach((cfg) => {
+        const el = document.createElement("span");
+        el.className = "floating-item " + (cfg.type === "guitar" ? "floating-guitar" : "floating-note") + (cfg.purple ? " purple" : "");
+        el.style.top = cfg.top;
+        if (cfg.left) el.style.left = cfg.left;
+        if (cfg.right) el.style.right = cfg.right;
+        el.style.animationDuration = cfg.duration;
+        el.style.animationDelay = cfg.delay;
+
+        if (cfg.type === "guitar") {
+          el.innerHTML = miniGuitarSvg;
+        } else {
+          el.style.fontSize = cfg.size;
+          el.textContent = cfg.symbol;
+        }
+
+        container.appendChild(el);
+      });
+    })();
+
+    const songsData = [
+      {
+        id: "cancion-mariachi",
+        title: "Canción del Mariachi",
+        artist: "Antonio Banderas / Los Lobos",
+        category: "acoustic",
+        bpm: "112 BPM",
+        key: "Em",
+        chords: ["Em", "Am", "B7", "Em", "G", "D", "Em"],
+        notes: "ცოცხალი აკუსტიკური დაკვრა, სწრაფი აკორდების გადასვლა და მკვეთრი რიტმული აქცენტები.",
+        pattern: "რიტმი: ↓ ↓↑ ↑↓↑ (4/4)\nრჩევა: მარჯვენა ხელით დაიწყე მსუბუქი დარტყმებით და მისამღერში მოუმატე დინამიკას.",
+        lyrics: "[Em] Ay, ay, ay, ay...\n[Am] ¡Qué me dice el corazón!\n[B7] Cuando toca la guitarra\n[Em] Y se siente la pasión...",
+        links: [
+          { label: "🌐 Google (ტექსტი/აკორდები)", url: "https://www.google.com/search?q=Cancion+del+Mariachi+chords+lyrics" },
+          { label: "🎸 ტაბები (Songsterr)", url: "https://www.songsterr.com/?pattern=Cancion+del+Mariachi" },
+          { label: "▶ YouTube", url: "https://www.youtube.com/results?search_query=Cancion+del+Mariachi+guitar" }
+        ]
+      },
+      {
+        id: "earth-song",
+        title: "Earth Song",
+        artist: "Michael Jackson",
+        category: "rock-classic",
+        bpm: "76 BPM",
+        key: "Em",
+        chords: ["Em", "C", "G", "D", "Am", "B7"],
+        notes: "დინამიკის ზრდა მშვიდი შესავლიდან ძლიერ კულმინაციამდე.",
+        pattern: "რიტმი: 4/4 ნელი ბალადა / გროუვი\nრჩევა: მისამღერში გამოიყენე დაბალი სიმების აქცენტები და მკაფიო პაუზები.",
+        lyrics: "[Em] What about sunrise?\n[C] What about rain?\n[G] What about all the things\n[D] That you said we were to gain?",
+        links: [
+          { label: "🌐 Google (ტექსტი/აკორდები)", url: "https://www.google.com/search?q=Michael+Jackson+Earth+Song+chords+lyrics" },
+          { label: "🎸 ტაბები (Songsterr)", url: "https://www.songsterr.com/?pattern=Earth+Song+Michael+Jackson" },
+          { label: "▶ YouTube", url: "https://www.youtube.com/results?search_query=Michael+Jackson+Earth+Song+guitar" }
+        ]
+      },
+      {
+        id: "i-will-survive",
+        title: "I Will Survive",
+        artist: "Gloria Gaynor",
+        category: "funk-groove",
+        bpm: "116 BPM",
+        key: "Am",
+        chords: ["Am", "Dm7", "G7", "Cmaj7", "Fmaj7", "Bm7b5", "E7"],
+        notes: "კლასიკური მოძრავი ბას-ხაზი და აკორდების ჩამოსვლა მკაფიო რიტმში.",
+        pattern: "რიტმი: 4/4 სტაბილური დისკო-გრუვი\nრჩევა: ივარჯიშე მეტრონომთან 116 BPM-ზე და აკონტროლე სეპტაკორდების სუფთა ჟღერადობა.",
+        lyrics: "[Am] At first I was afraid, I was petrified\n[Dm7] Kept thinking I could never live\n[G7] Without you by my side...",
+        links: [
+          { label: "🌐 Google (ტექსტი/აკორდები)", url: "https://www.google.com/search?q=I+Will+Survive+Gloria+Gaynor+chords+lyrics" },
+          { label: "🎸 ტაბები (Songsterr)", url: "https://www.songsterr.com/?pattern=I+Will+Survive+Gloria+Gaynor" },
+          { label: "▶ YouTube", url: "https://www.youtube.com/results?search_query=I+Will+Survive+guitar+chords" }
+        ]
+      },
+      {
+        id: "fish-leningrad",
+        title: "Fish",
+        artist: "Leningrad",
+        category: "funk-groove",
+        bpm: "124 BPM",
+        key: "Am",
+        chords: ["Am", "E7", "Am", "Dm", "E7", "Am"],
+        notes: "ენერგიული ტემპი და სწრაფი გადასვლები მინორულ და დომინანტურ აკორდებს შორის.",
+        pattern: "რიტმი: 4/4 სწრაფი რიტმული ჩაკვრები\nრჩევა: შეინარჩუნე სტაბილური ტემპი — სწრაფ ადგილებში ნუ ააჩქარებ.",
+        lyrics: "[Am] ჩაამატე ან შეცვალე სიმღერის ტექსტი აქ (შენახება ავტომატურად ხდება ბრაუზერში).",
+        links: [
+          { label: "🌐 Google (ტექსტი/აკორდები)", url: "https://www.google.com/search?q=Leningrad+Fish+chords+lyrics" },
+          { label: "🎸 ტაბები (Songsterr)", url: "https://www.songsterr.com/?pattern=Leningrad+Fish" },
+          { label: "▶ YouTube", url: "https://www.youtube.com/results?search_query=Leningrad+Fish+guitar" }
+        ]
+      },
+      {
+        id: "cxeli-dzagli",
+        title: "ცხელი ძაღლი",
+        artist: "ნიაზ დიასამიძე",
+        category: "funk-groove",
+        bpm: "102 BPM",
+        key: "Em",
+        chords: ["Em7", "A7", "Dm7", "G7", "Cmaj7", "B7"],
+        notes: "რეგისა და ფანკის ელემენტების შერწყმა, დაბალანსებული რიტმი და თავისუფალი ფრაზირება.",
+        pattern: "რიტმი: 4/4 Off-beat / გრუვი\nრჩევა: გამოკვეთე მე-2 და მე-4 თვლების აქცენტები.",
+        lyrics: "[Em7] ჩაამატე ან შეცვალე სიმღერის ტექსტი აქ.",
+        links: [
+          { label: "🌐 Google ძიება", url: "https://www.google.com/search?q=%E1%83%AA%E1%83%AE%E1%83%94%E1%83%9A%E1%83%98+%E1%83%AB%E1%83%90%E1%83%A6%E1%83%9A%E1%83%98+%E1%83%A2%E1%83%94%E1%83%A5%E1%83%A1%E1%83%A2%E1%83%98+%E1%83%90%E1%83%99%E1%83%9D%E1%83%A0%E1%83%93%E1%83%94%E1%83%91%E1%83%98" },
+          { label: "▶ YouTube", url: "https://www.youtube.com/results?search_query=%E1%83%AA%E1%83%AE%E1%83%94%E1%83%9A%E1%83%98+%E1%83%AB%E1%83%90%E1%83%A6%E1%83%9A%E1%83%98+%E1%83%92%E1%83%98%E1%83%A2%E1%83%90%E1%83%A0%E1%83%90" }
+        ]
+      },
+      {
+        id: "churchulebi-piramidebi",
+        title: "ჩურჩულები / პირამიდები",
+        artist: "გიგა მიქაბერიძე",
+        category: "acoustic",
+        bpm: "84 BPM",
+        key: "Am",
+        chords: ["Am", "F", "C", "G", "Dm", "E7"],
+        notes: "ატმოსფერული ჟღერადობა, არპეჯიო/აკომპანიმენტი და ემოციური ფრაზირება.",
+        pattern: "რიტმი: 4/4 არპეჯიო + რბილი სტრამი\nრჩევა: იმუშავე სიმების თანაბარ ხმოვანებასა და პლავურ გადასვლებზე.",
+        lyrics: "[Am] ჩაამატე ან შეცვალე სიმღერის ტექსტი აქ.",
+        links: [
+          { label: "🌐 Google ძიება", url: "https://www.google.com/search?q=%E1%83%92%E1%83%98%E1%83%92%E1%83%90+%E1%83%9B%E1%83%98%E1%83%A5%E1%83%90%E1%83%91%E1%83%94%E1%83%A0%E1%83%98%E1%83%AB%E1%83%94+%E1%83%A9%E1%83%A3%E1%83%A0%E1%83%A9%E1%83%A3%E1%83%9A%E1%83%94%E1%83%91%E1%83%98" },
+          { label: "▶ YouTube", url: "https://www.youtube.com/results?search_query=%E1%83%92%E1%83%98%E1%83%92%E1%83%90+%E1%83%9B%E1%83%98%E1%83%A5%E1%83%90%E1%83%91%E1%83%94%E1%83%A0%E1%83%98%E1%83%AB%E1%83%94+%E1%83%A9%E1%83%A3%E1%83%A0%E1%83%A9%E1%83%A3%E1%83%9A%E1%83%94%E1%83%91%E1%83%98" }
+        ]
+      }
+    ];
+
+    function getSavedLyrics(song) {
+      const saved = localStorage.getItem("chordcraft-lyrics-" + song.id);
+      return saved !== null ? saved : song.lyrics;
+    }
+
+    const googleSongForm = document.getElementById("googleSongForm");
+    const googleSongQuery = document.getElementById("googleSongQuery");
+    const googleLyricsBtn = document.getElementById("googleLyricsBtn");
+    const youtubeSearchBtn = document.getElementById("youtubeSearchBtn");
+
+    function openExternalSearch(mode) {
+      const raw = googleSongQuery.value.trim();
+      const baseQuery = raw || "guitar chords lyrics";
+      let finalQuery = baseQuery;
+
+      if (mode === "lyrics") {
+        finalQuery = `${baseQuery} lyrics chords`;
+      }
+
+      if (mode === "youtube") {
+        const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(baseQuery + " guitar")}`;
+        window.open(ytUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(finalQuery)}`;
+      window.open(googleUrl, "_blank", "noopener,noreferrer");
+    }
+
+    googleSongForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      openExternalSearch("general");
+    });
+
+    googleLyricsBtn.addEventListener("click", () => openExternalSearch("lyrics"));
+    youtubeSearchBtn.addEventListener("click", () => openExternalSearch("youtube"));
+
+    const songsGridEl = document.getElementById("songsGrid");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const songSearchEl = document.getElementById("songSearch");
+
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    function renderSongs() {
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = songsData.filter((song) => {
+        const lyricsText = getSavedLyrics(song).toLowerCase();
+        const matchesCat = activeCategory === "all" || song.category === activeCategory;
+        const matchesSearch =
+          !q ||
+          song.title.toLowerCase().includes(q) ||
+          song.artist.toLowerCase().includes(q) ||
+          song.chords.some((c) => c.toLowerCase().includes(q)) ||
+          song.key.toLowerCase().includes(q) ||
+          lyricsText.includes(q);
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        songsGridEl.innerHTML = `<p style="color: var(--text-muted);">ამ ძიებით სიმღერა ვერ მოიძებნა. სცადე ზედა Google ძიება.</p>`;
+        return;
+      }
+
+      songsGridEl.innerHTML = filtered
+        .map((song, idx) => {
+          const currentLyrics = getSavedLyrics(song);
+          return `
+            <article class="song-card">
+              <div>
+                <div class="song-top">
+                  <div>
+                    <h2 class="song-title">${song.title}</h2>
+                    <p class="song-artist">${song.artist}</p>
+                  </div>
+                  <span class="song-badge">${song.bpm}</span>
+                </div>
+
+                <div class="song-meta" style="margin-top: 12px;">
+                  <span>ტონალობა: <strong>${song.key}</strong></span>
+                  <span>აკორდები: <strong>${song.chords.length}</strong></span>
+                </div>
+
+                <div class="chord-progression" style="margin-top: 14px;">
+                  <span class="chord-progression-label">აკორდების თანმიმდევრობა</span>
+                  <div class="chord-chips">
+                    ${song.chords.map((ch) => `<span class="chord-chip">${ch}</span>`).join("")}
+                  </div>
+                </div>
+
+                <p class="song-notes" style="margin-top: 12px;">${song.notes}</p>
+              </div>
+
+              <div>
+                <div class="song-links" style="margin-bottom: 10px;">
+                  ${song.links
+                    .map(
+                      (lnk) =>
+                        `<a href="${lnk.url}" target="_blank" rel="noopener noreferrer" class="song-link-btn">${lnk.label}</a>`
+                    )
+                    .join("")}
+                </div>
+
+                <div class="song-actions">
+                  <button type="button" class="toggle-tab-btn" data-panel="lyrics-${idx}">
+                    ტექსტი და აკორდები
+                  </button>
+                  <button type="button" class="toggle-tab-btn" data-panel="pattern-${idx}">
+                    რიტმი და რჩევა
+                  </button>
+                </div>
+
+                <div id="lyrics-${idx}" class="song-panel" style="margin-top: 10px;">
+                  <strong>ტექსტი:</strong>
+                  <textarea class="lyrics-editor" data-song-id="${song.id}" aria-label="${song.title} ტექსტი">${currentLyrics}</textarea>
+                </div>
+
+                <div id="pattern-${idx}" class="song-panel" style="margin-top: 10px;">${song.pattern}</div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      songsGridEl.querySelectorAll(".toggle-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const panel = document.getElementById(btn.dataset.panel);
+          if (panel) {
+            const isOpen = panel.classList.toggle("open");
+            btn.classList.toggle("active", isOpen);
+          }
+        });
+      });
+
+      songsGridEl.querySelectorAll(".lyrics-editor").forEach((textarea) => {
+        textarea.addEventListener("input", (e) => {
+          localStorage.setItem("chordcraft-lyrics-" + e.target.dataset.songId, e.target.value);
+        });
+      });
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.dataset.filter;
+        renderSongs();
+      });
+    });
+
+    songSearchEl.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderSongs();
+    });
+
+    renderSongs();
+
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
+
+    function applyTheme(isLight) {
+      document.body.classList.toggle("light-theme", isLight);
+      themeIcon.textContent = isLight ? "🌙" : "☀️";
+      themeLabel.textContent = isLight ? "ღამის რეჟიმი" : "დღის რეჟიმი";
+      localStorage.setItem("chordcraft-theme", isLight ? "light" : "dark");
+    }
+
+    if (localStorage.getItem("chordcraft-theme") === "light") {
+      applyTheme(true);
+    }
+
+    themeToggleBtn.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("light-theme"));
+    });
+  </script>
+</body>
+</html>
